@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"fmt"
 	"hw3/user"
@@ -8,7 +9,7 @@ import (
 	"os"
 	"regexp"
 	"strconv"
-	"strings"
+	// "strings"
 	// "log"
 )
 
@@ -29,36 +30,23 @@ func FastSearch(out io.Writer) {
 
 	defer file.Close()
 
-	fileContents, err := io.ReadAll(file)
-	if err != nil {
-		panic(err)
-	}
-
 	r := regexp.MustCompile("@")
 	seenBrowsers := make(map[string]bool)
 	foundUsers := bytes.Buffer{}
-
-	lines := strings.Split(string(fileContents), "\n")
-
-	users := make([]*user.User, 0, len(lines))
-	for _, line := range lines {
+	var android = regexp.MustCompile("Android")
+	var msie = regexp.MustCompile("MSIE")
+	scanner:=bufio.NewScanner(file)
+	i:=-1
+	for scanner.Scan() {
 		var user user.User
-		// fmt.Printf("%v %v\n", err, line)
+		isAndroid := false
+		isMSIE := false
+		line:=scanner.Text()
 		err := user.UnmarshalJSON([]byte(line))
 		if err != nil {
 			panic(err)
 		}
-		users = append(users, &user)
-	}
-
-	var android = regexp.MustCompile("Android")
-	var msie = regexp.MustCompile("MSIE")
-
-	for i, user := range users {
-
-		isAndroid := false
-		isMSIE := false
-
+		i++
 		for _, browser := range user.Browsers {
 			// Check both patterns but only update map once per unique browser
 			matchedAndroid := android.MatchString(browser)
@@ -92,6 +80,7 @@ func FastSearch(out io.Writer) {
 		foundUsers.WriteString(" <")
 		foundUsers.WriteString(email)
 		foundUsers.WriteString(">\n")
+		
 	}
 	uniqueBrowsers := len(seenBrowsers)
 
